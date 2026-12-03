@@ -1,0 +1,234 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated student profile, curriculum configuration, and study streaks",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "grade": { "type": "string" },
+        "curriculum": { "type": "string" },
+        "targetExam": { "type": "string" },
+        "examDateMillis": { "type": "number" },
+        "dailyStudyGoalMinutes": { "type": "number" },
+        "streakDays": { "type": "number" },
+        "points": { "type": "number" },
+        "totalStudyMinutes": { "type": "number" },
+        "preferredLearningStyle": { "type": "string" },
+        "themePalette": { "type": "string" },
+        "selectedLanguage": { "type": "string" },
+        "voiceType": { "type": "string" },
+        "voicePitch": { "type": "number" },
+        "voiceSpeed": { "type": "number" },
+        "friendlyChallengesEnabled": { "type": "boolean" },
+        "soundEffectsEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "grade", "curriculum", "createdAt", "updatedAt"]
+    },
+    "SubjectProgress": {
+      "title": "SubjectProgress",
+      "description": "Per-subject progressive difficulty level, accuracy, weak/strong topics, and completion counts",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "unlockedLevel": { "type": "number" },
+        "currentLevel": { "type": "number" },
+        "testsCompleted": { "type": "number" },
+        "chaptersCompleted": { "type": "number" },
+        "totalQuestionsAnswered": { "type": "number" },
+        "totalCorrect": { "type": "number" },
+        "bestScore": { "type": "number" },
+        "averageAccuracy": { "type": "number" },
+        "weakTopics": { "type": "array", "items": { "type": "string" } },
+        "strongTopics": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subjectId", "unlockedLevel", "currentLevel", "createdAt", "updatedAt"]
+    },
+    "SeenQuestion": {
+      "title": "SeenQuestion",
+      "description": "Tracks attempted question IDs/hashes per student to prevent repetition",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "questionHash": { "type": "string" },
+        "difficultyLevel": { "type": "number" },
+        "topic": { "type": "string" },
+        "answeredCorrectly": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subjectId", "questionHash", "difficultyLevel", "createdAt"]
+    },
+    "CompletedChapter": {
+      "title": "CompletedChapter",
+      "description": "Tracks curriculum chapters marked as studied or mastered by the student",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "chapterId": { "type": "string" },
+        "chapterTitle": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subjectId", "chapterId", "chapterTitle", "createdAt"]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Historical quiz attempt diagnostics and level unlock outcomes",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "difficultyLevel": { "type": "number" },
+        "score": { "type": "number" },
+        "totalQuestions": { "type": "number" },
+        "accuracyPercent": { "type": "number" },
+        "unlockedNextLevel": { "type": "boolean" },
+        "weakTopics": { "type": "array", "items": { "type": "string" } },
+        "strongTopics": { "type": "array", "items": { "type": "string" } },
+        "durationSeconds": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subjectId", "difficultyLevel", "score", "totalQuestions", "accuracyPercent", "createdAt"]
+    },
+    "TutorMessage": {
+      "title": "TutorMessage",
+      "description": "Persisted AI Tutor conversation turn for the authenticated student",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "text": { "type": "string" },
+        "isUser": { "type": "boolean" },
+        "mode": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "language": { "type": "string" },
+        "timestampMillis": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "text", "isUser", "mode", "language", "timestampMillis", "createdAt"]
+    },
+    "StudyMaterial": {
+      "title": "StudyMaterial",
+      "description": "User-authored or imported study notes synced per user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "curriculumCode": { "type": "string" },
+        "summary": { "type": "string" },
+        "originalText": { "type": "string" },
+        "sourceName": { "type": "string" },
+        "isBookmarked": { "type": "boolean" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "formulas": { "type": "array", "items": { "type": "string" } },
+        "keyPoints": { "type": "array", "items": { "type": "string" } },
+        "mindMapNodesJson": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "subjectId", "curriculumCode", "summary", "originalText", "createdAt", "updatedAt"]
+    },
+    "Flashcard": {
+      "title": "Flashcard",
+      "description": "Spaced-repetition flashcard synced per user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "materialId": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "curriculumCode": { "type": "string" },
+        "front": { "type": "string" },
+        "back": { "type": "string" },
+        "hint": { "type": "string" },
+        "easeFactor": { "type": "number" },
+        "intervalDays": { "type": "number" },
+        "repetitions": { "type": "number" },
+        "nextReviewTimestamp": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "materialId", "subjectId", "curriculumCode", "front", "back", "createdAt", "updatedAt"]
+    },
+    "Assignment": {
+      "title": "Assignment",
+      "description": "Homework and study planner task synced per user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "dueTimestamp": { "type": "number" },
+        "isCompleted": { "type": "boolean" },
+        "priority": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "subjectId", "dueTimestamp", "isCompleted", "priority", "createdAt", "updatedAt"]
+    },
+    "PomodoroSession": {
+      "title": "PomodoroSession",
+      "description": "Completed focus timer log per user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "durationMinutes": { "type": "number" },
+        "subjectId": { "type": "string" },
+        "modeLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "durationMinutes", "subjectId", "modeLabel", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Student profile document owned strictly by userId"
+    },
+    "/users/{userId}/subjectProgress/{subjectId}": {
+      "schema": { "$ref": "#/entities/SubjectProgress" },
+      "description": "Per-subject mastery and 5-level difficulty unlock progress"
+    },
+    "/users/{userId}/seenQuestions/{questionKey}": {
+      "schema": { "$ref": "#/entities/SeenQuestion" },
+      "description": "Attempted question registry for duplicate prevention"
+    },
+    "/users/{userId}/completedChapters/{chapterKey}": {
+      "schema": { "$ref": "#/entities/CompletedChapter" },
+      "description": "Completed curriculum chapters"
+    },
+    "/users/{userId}/quizAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Completed practice quiz diagnostic logs"
+    },
+    "/users/{userId}/tutorMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/TutorMessage" },
+      "description": "Persisted AI Tutor chat history"
+    },
+    "/users/{userId}/studyMaterials/{materialId}": {
+      "schema": { "$ref": "#/entities/StudyMaterial" },
+      "description": "Student notes, OCR scans, and imported PDF summaries"
+    },
+    "/users/{userId}/flashcards/{flashcardId}": {
+      "schema": { "$ref": "#/entities/Flashcard" },
+      "description": "Spaced repetition flashcard decks"
+    },
+    "/users/{userId}/assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/Assignment" },
+      "description": "Planner homework and study tasks"
+    },
+    "/users/{userId}/pomodoroSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/PomodoroSession" },
+      "description": "Focus study session history"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Zynthorax AI Tutor",
+  "description": "Zynthorax AI Tutor — intelligent curriculum-aligned tutoring, Nepal SEE Grade 10 mastery, progressive practice, and personalized exam preparation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

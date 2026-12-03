@@ -1,0 +1,360 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Deny all access by default unless explicitly permitted
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() > 0
+        && id.size() <= 128
+        && !id.matches('.*[/\\\\].*');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(val, maxItems, maxItemLen) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || (val[0] is string && val[0].size() <= maxItemLen));
+    }
+
+    function isValidUserProfile(data, expectedUserId) {
+      return !('id' in data)
+        && data.keys().hasAll(['userId', 'name', 'grade', 'curriculum', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'name', 'email', 'grade', 'curriculum', 'targetExam',
+          'examDateMillis', 'dailyStudyGoalMinutes', 'streakDays', 'points',
+          'totalStudyMinutes', 'preferredLearningStyle', 'themePalette',
+          'selectedLanguage', 'voiceType', 'voicePitch', 'voiceSpeed',
+          'friendlyChallengesEnabled', 'soundEffectsEnabled', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == expectedUserId
+        && isValidString(data.name, 1, 100)
+        && (!('email' in data) || isValidString(data.email, 0, 320))
+        && isValidString(data.grade, 1, 60)
+        && isValidString(data.curriculum, 1, 40)
+        && (!('targetExam' in data) || isValidString(data.targetExam, 0, 120))
+        && (!('examDateMillis' in data) || data.examDateMillis is number)
+        && (!('dailyStudyGoalMinutes' in data) || (data.dailyStudyGoalMinutes is number && data.dailyStudyGoalMinutes >= 0 && data.dailyStudyGoalMinutes <= 1440))
+        && (!('streakDays' in data) || (data.streakDays is number && data.streakDays >= 0 && data.streakDays <= 36500))
+        && (!('points' in data) || (data.points is number && data.points >= 0))
+        && (!('totalStudyMinutes' in data) || (data.totalStudyMinutes is number && data.totalStudyMinutes >= 0))
+        && (!('preferredLearningStyle' in data) || isValidString(data.preferredLearningStyle, 1, 80))
+        && (!('themePalette' in data) || isValidString(data.themePalette, 1, 60))
+        && (!('selectedLanguage' in data) || isValidString(data.selectedLanguage, 1, 40))
+        && (!('voiceType' in data) || isValidString(data.voiceType, 1, 40))
+        && (!('voicePitch' in data) || (data.voicePitch is number && data.voicePitch >= 0.25 && data.voicePitch <= 3.0))
+        && (!('voiceSpeed' in data) || (data.voiceSpeed is number && data.voiceSpeed >= 0.25 && data.voiceSpeed <= 3.0))
+        && (!('friendlyChallengesEnabled' in data) || data.friendlyChallengesEnabled is bool)
+        && (!('soundEffectsEnabled' in data) || data.soundEffectsEnabled is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubjectProgress(data, expectedUserId, expectedSubjectId) {
+      return !('id' in data)
+        && data.keys().hasAll(['userId', 'subjectId', 'unlockedLevel', 'currentLevel', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'subjectId', 'subjectName', 'unlockedLevel', 'currentLevel',
+          'testsCompleted', 'chaptersCompleted', 'totalQuestionsAnswered', 'totalCorrect',
+          'bestScore', 'averageAccuracy', 'weakTopics', 'strongTopics', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == expectedUserId
+        && data.subjectId == expectedSubjectId
+        && isValidString(data.subjectId, 1, 64)
+        && (!('subjectName' in data) || isValidString(data.subjectName, 1, 100))
+        && data.unlockedLevel is int && data.unlockedLevel >= 1 && data.unlockedLevel <= 5
+        && data.currentLevel is int && data.currentLevel >= 1 && data.currentLevel <= 5
+        && (!('testsCompleted' in data) || (data.testsCompleted is int && data.testsCompleted >= 0))
+        && (!('chaptersCompleted' in data) || (data.chaptersCompleted is int && data.chaptersCompleted >= 0))
+        && (!('totalQuestionsAnswered' in data) || (data.totalQuestionsAnswered is int && data.totalQuestionsAnswered >= 0))
+        && (!('totalCorrect' in data) || (data.totalCorrect is int && data.totalCorrect >= 0))
+        && (!('bestScore' in data) || (data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100))
+        && (!('averageAccuracy' in data) || (data.averageAccuracy is int && data.averageAccuracy >= 0 && data.averageAccuracy <= 100))
+        && (!('weakTopics' in data) || isValidStringList(data.weakTopics, 50, 150))
+        && (!('strongTopics' in data) || isValidStringList(data.strongTopics, 50, 150))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSeenQuestion(data, expectedUserId) {
+      return !('id' in data)
+        && data.keys().hasAll(['userId', 'subjectId', 'questionHash', 'difficultyLevel', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'subjectId', 'questionHash', 'difficultyLevel', 'topic', 'answeredCorrectly', 'createdAt'])
+        && data.userId == expectedUserId
+        && isValidString(data.subjectId, 1, 64)
+        && isValidString(data.questionHash, 1, 200)
+        && data.difficultyLevel is int && data.difficultyLevel >= 1 && data.difficultyLevel <= 5
+        && (!('topic' in data) || isValidString(data.topic, 0, 180))
+        && (!('answeredCorrectly' in data) || data.answeredCorrectly is bool)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCompletedChapter(data, expectedUserId) {
+      return !('id' in data)
+        && data.keys().hasAll(['userId', 'subjectId', 'chapterId', 'chapterTitle', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'subjectId', 'chapterId', 'chapterTitle', 'createdAt'])
+        && data.userId == expectedUserId
+        && isValidString(data.subjectId, 1, 64)
+        && isValidString(data.chapterId, 1, 100)
+        && isValidString(data.chapterTitle, 1, 200)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidQuizAttempt(data, expectedUserId) {
+      return !('id' in data)
+        && data.keys().hasAll(['userId', 'subjectId', 'difficultyLevel', 'score', 'totalQuestions', 'accuracyPercent', 'createdAt'])
+        && data.keys().hasOnly([
+          'userId', 'subjectId', 'difficultyLevel', 'score', 'totalQuestions',
+          'accuracyPercent', 'unlockedNextLevel', 'weakTopics', 'strongTopics',
+          'durationSeconds', 'createdAt'
+        ])
+        && data.userId == expectedUserId
+        && isValidString(data.subjectId, 1, 64)
+        && data.difficultyLevel is int && data.difficultyLevel >= 1 && data.difficultyLevel <= 5
+        && data.score is int && data.score >= 0
+        && data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 100
+        && data.accuracyPercent is int && data.accuracyPercent >= 0 && data.accuracyPercent <= 100
+        && (!('unlockedNextLevel' in data) || data.unlockedNextLevel is bool)
+        && (!('weakTopics' in data) || isValidStringList(data.weakTopics, 50, 150))
+        && (!('strongTopics' in data) || isValidStringList(data.strongTopics, 50, 150))
+        && (!('durationSeconds' in data) || (data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTutorMessage(data, expectedUserId) {
+      return !('id' in data)
+        && data.keys().hasAll(['userId', 'text', 'isUser', 'mode', 'language', 'timestampMillis', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'text', 'isUser', 'mode', 'subjectId', 'language', 'timestampMillis', 'createdAt'])
+        && data.userId == expectedUserId
+        && isValidString(data.text, 1, 30000)
+        && data.isUser is bool
+        && isValidString(data.mode, 1, 60)
+        && (!('subjectId' in data) || isValidString(data.subjectId, 0, 64))
+        && isValidString(data.language, 1, 40)
+        && data.timestampMillis is number
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStudyMaterial(data, expectedUserId) {
+      return !('id' in data)
+        && data.keys().hasAll(['userId', 'title', 'subjectId', 'curriculumCode', 'summary', 'originalText', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'title', 'subjectId', 'curriculumCode', 'summary', 'originalText',
+          'sourceName', 'isBookmarked', 'tags', 'formulas', 'keyPoints', 'mindMapNodesJson',
+          'createdAt', 'updatedAt'
+        ])
+        && data.userId == expectedUserId
+        && isValidString(data.title, 1, 200)
+        && isValidString(data.subjectId, 1, 64)
+        && isValidString(data.curriculumCode, 1, 40)
+        && isValidString(data.summary, 0, 10000)
+        && isValidString(data.originalText, 1, 60000)
+        && (!('sourceName' in data) || isValidString(data.sourceName, 0, 120))
+        && (!('isBookmarked' in data) || data.isBookmarked is bool)
+        && (!('tags' in data) || isValidStringList(data.tags, 30, 60))
+        && (!('formulas' in data) || isValidStringList(data.formulas, 50, 300))
+        && (!('keyPoints' in data) || isValidStringList(data.keyPoints, 50, 500))
+        && (!('mindMapNodesJson' in data) || isValidString(data.mindMapNodesJson, 0, 30000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFlashcard(data, expectedUserId) {
+      return !('id' in data)
+        && data.keys().hasAll(['userId', 'materialId', 'subjectId', 'curriculumCode', 'front', 'back', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'materialId', 'subjectId', 'curriculumCode', 'front', 'back', 'hint',
+          'easeFactor', 'intervalDays', 'repetitions', 'nextReviewTimestamp',
+          'createdAt', 'updatedAt'
+        ])
+        && data.userId == expectedUserId
+        && isValidString(data.materialId, 1, 128)
+        && isValidString(data.subjectId, 1, 64)
+        && isValidString(data.curriculumCode, 1, 40)
+        && isValidString(data.front, 1, 2000)
+        && isValidString(data.back, 1, 5000)
+        && (!('hint' in data) || isValidString(data.hint, 0, 1000))
+        && (!('easeFactor' in data) || (data.easeFactor is number && data.easeFactor >= 1.0 && data.easeFactor <= 5.0))
+        && (!('intervalDays' in data) || (data.intervalDays is int && data.intervalDays >= 0 && data.intervalDays <= 3650))
+        && (!('repetitions' in data) || (data.repetitions is int && data.repetitions >= 0 && data.repetitions <= 10000))
+        && (!('nextReviewTimestamp' in data) || data.nextReviewTimestamp is number)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAssignment(data, expectedUserId) {
+      return !('id' in data)
+        && data.keys().hasAll(['userId', 'title', 'subjectId', 'dueTimestamp', 'isCompleted', 'priority', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'title', 'subjectId', 'dueTimestamp', 'isCompleted', 'priority', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == expectedUserId
+        && isValidString(data.title, 1, 200)
+        && isValidString(data.subjectId, 1, 64)
+        && data.dueTimestamp is number
+        && data.isCompleted is bool
+        && isValidString(data.priority, 1, 30)
+        && (!('notes' in data) || isValidString(data.notes, 0, 2000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPomodoroSession(data, expectedUserId) {
+      return !('id' in data)
+        && data.keys().hasAll(['userId', 'durationMinutes', 'subjectId', 'modeLabel', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'durationMinutes', 'subjectId', 'modeLabel', 'createdAt'])
+        && data.userId == expectedUserId
+        && data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 240
+        && isValidString(data.subjectId, 1, 64)
+        && isValidString(data.modeLabel, 1, 60)
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt <= request.time
+        && incoming().updatedAt <= request.time;
+      allow update: if isOwner(userId) && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt <= request.time;
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /subjectProgress/{subjectId} {
+        allow get: if isOwner(userId) && isValidId(subjectId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(subjectId)
+          && isValidSubjectProgress(incoming(), userId, subjectId)
+          && incoming().createdAt <= request.time
+          && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId) && isValidId(subjectId)
+          && isValidSubjectProgress(incoming(), userId, subjectId)
+          && incoming().userId == existing().userId
+          && incoming().subjectId == existing().subjectId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt <= request.time;
+        allow delete: if isOwner(userId) && isValidId(subjectId);
+      }
+
+      match /seenQuestions/{questionKey} {
+        allow get: if isOwner(userId) && isValidId(questionKey);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(questionKey)
+          && isValidSeenQuestion(incoming(), userId)
+          && incoming().createdAt <= request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(questionKey);
+      }
+
+      match /completedChapters/{chapterKey} {
+        allow get: if isOwner(userId) && isValidId(chapterKey);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(chapterKey)
+          && isValidCompletedChapter(incoming(), userId)
+          && incoming().createdAt <= request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(chapterKey);
+      }
+
+      match /quizAttempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(attemptId)
+          && isValidQuizAttempt(incoming(), userId)
+          && incoming().createdAt <= request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(attemptId);
+      }
+
+      match /tutorMessages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(messageId)
+          && isValidTutorMessage(incoming(), userId)
+          && incoming().createdAt <= request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+
+      match /studyMaterials/{materialId} {
+        allow get: if isOwner(userId) && isValidId(materialId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(materialId)
+          && isValidStudyMaterial(incoming(), userId)
+          && incoming().createdAt <= request.time
+          && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId) && isValidId(materialId)
+          && isValidStudyMaterial(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt <= request.time;
+        allow delete: if isOwner(userId) && isValidId(materialId);
+      }
+
+      match /flashcards/{flashcardId} {
+        allow get: if isOwner(userId) && isValidId(flashcardId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(flashcardId)
+          && isValidFlashcard(incoming(), userId)
+          && incoming().createdAt <= request.time
+          && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId) && isValidId(flashcardId)
+          && isValidFlashcard(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt <= request.time;
+        allow delete: if isOwner(userId) && isValidId(flashcardId);
+      }
+
+      match /assignments/{assignmentId} {
+        allow get: if isOwner(userId) && isValidId(assignmentId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(assignmentId)
+          && isValidAssignment(incoming(), userId)
+          && incoming().createdAt <= request.time
+          && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId) && isValidId(assignmentId)
+          && isValidAssignment(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt <= request.time;
+        allow delete: if isOwner(userId) && isValidId(assignmentId);
+      }
+
+      match /pomodoroSessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(sessionId)
+          && isValidPomodoroSession(incoming(), userId)
+          && incoming().createdAt <= request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+    }
+  }
+}
